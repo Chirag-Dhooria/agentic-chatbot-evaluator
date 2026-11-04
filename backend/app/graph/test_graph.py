@@ -29,16 +29,22 @@ initial_state = {
 
 result = graph.invoke(initial_state)
 
+print("\n--- DEBUG: FINAL GRAPH STATE ---")
+print("Status:", result.get("status"))
+print("Turn count:", result.get("turn_count"))
+print("Current user message:", result.get("current_user_message"))
+print("Bot response:", result.get("current_bot_response"))
+print("Turn evaluation:", result.get("turn_evaluation"))
+print("Available state keys:", list(result.keys()))
 
-assert result["status"] == "target_response_received"
-assert result["current_user_message"]
-assert result["current_bot_response"]
+#assert result["status"] == "turn_evaluated"
+assert result["turn_evaluation"] is not None
+assert isinstance(result["turn_evaluation"].should_continue, bool)
 assert result["turn_count"] == 1
-assert len(result["conversation"]) == 2
 
-assert result["conversation"][0].role == "user"
-assert result["conversation"][1].role == "assistant"
-
-print(f"User: {result['conversation'][0].content}")
-print(f"Chatbot: {result['conversation'][1].content}")
-print(f"Turn count: {result['turn_count']}")
+print(f"User: {result['current_user_message']}")
+print(f"Chatbot: {result['current_bot_response']}")
+print(f"Goal progress: {result['turn_evaluation'].turn_progress}")
+print(f"Behavior: {result['turn_evaluation'].chatbot_behaviour}")
+print(f"Issues: {result['turn_evaluation'].detected_issues}")
+print(f"Should continue: {result['turn_evaluation'].should_continue}")

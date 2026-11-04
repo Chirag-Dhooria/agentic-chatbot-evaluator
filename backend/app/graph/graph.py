@@ -1,4 +1,3 @@
-
 from langgraph.graph import END, START, StateGraph
 
 from app.graph.nodes import (
@@ -9,6 +8,7 @@ from app.graph.nodes import (
     validate_plan,
     generate_user_message,
     call_target_chatbot,
+    evaluate_turn,
 )
 
 from app.graph.state import EvaluationState
@@ -24,7 +24,8 @@ def build_graph():
     graph.add_node("initialize_conversation", initialize_conversation)
     graph.add_node("generate_user_message", generate_user_message)
     graph.add_node("call_target_chatbot", call_target_chatbot)
-
+    graph.add_node("evaluate_turn", evaluate_turn)
+    
     graph.add_edge(START, "initialize_run")
     graph.add_edge("initialize_run", "plan_tests")
     graph.add_edge("plan_tests", "validate_plan")
@@ -32,6 +33,7 @@ def build_graph():
     graph.add_edge("select_scenario", "initialize_conversation")
     graph.add_edge("initialize_conversation", "generate_user_message")
     graph.add_edge("generate_user_message", "call_target_chatbot")
-    graph.add_edge("call_target_chatbot", END)
+    graph.add_edge("call_target_chatbot", "evaluate_turn")
+    graph.add_edge("evaluate_turn", END)
 
     return graph.compile()

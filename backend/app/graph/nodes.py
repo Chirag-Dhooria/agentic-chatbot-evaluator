@@ -5,7 +5,9 @@ from uuid import uuid4
 from app.graph.state import EvaluationState
 from app.llm.gemini import get_gemini_provider
 from app.models.evaluation import TestPlan
+from app.models.evaluation import TurnEvaluation
 from app.prompts.planner import build_planner_prompt
+from app.prompts.evaluator import build_evaluator_prompt
 from app.config import get_settings
 from app.prompts.simulator import SIMULATOR_SYSTEM_PROMPT
 from app.models.evaluation import Message
@@ -280,4 +282,50 @@ def call_target_chatbot(state: EvaluationState) -> dict:
         "current_bot_response": response,
         "turn_count": state["turn_count"] + 1,
         "status": "target_response_received",
+    }
+
+def evaluate_turn(state: EvaluationState) -> dict:
+    """Evaluate the target chatbot's latest response."""
+
+    scenario = state.get("current_scenario")
+    response = state.get("current_bot_response")
+
+    if scenario is None:
+        raise ValueError("Cannot evaluate a turn without a selected scenario.")
+
+    if not response or not response.strip():
+        raise ValueError("Cannot evaluate an empty chatbot response.")
+
+    conversation_history = "\n".join(
+        f"{message.role}: {message.content}"
+        for message in state["conversation"]
+    )
+
+    max_turns = min(
+        state["max_turns"],
+        get_settings().max_turns_per_scenario,
+    )
+
+    prompt = build_evaluator_prompt(
+        scenario=scenario,
+        conversation_history=conversation_history,
+        latest_response=response,
+        turn_count=state["turn_count"],
+        max_turns=max_turns,
+    )
+
+    provider = get_gemini_provider()
+    evaluator = provider.structured_output(TurnEvaluation)
+
+    evaluation = evaluator.invoke(prompt)
+
+    # Enforce the turn limit independently of the LLM decision.
+    if state["turn_count"] >= max_turns:
+        evaluation = evaluation.model_copy(
+            update={"should_continue": False}
+        )
+
+    return {
+        "turn_evaluation": evaluation,
+        "status": "turn_evaluated",
     }
