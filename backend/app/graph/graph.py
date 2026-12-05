@@ -14,6 +14,7 @@ from app.graph.nodes import (
     evaluate_scenario,
     save_scenario_result,
     route_after_scenario,
+    aggregate_results,
 )
 
 from app.graph.state import EvaluationState
@@ -32,7 +33,7 @@ def build_graph():
     graph.add_node("evaluate_turn", evaluate_turn)
     graph.add_node("evaluate_scenario", evaluate_scenario)
     graph.add_node("save_scenario_result", save_scenario_result)
-
+    graph.add_node("aggregate_results", aggregate_results)
     
     graph.add_edge(START, "initialize_run")
     graph.add_edge("initialize_run", "plan_tests")
@@ -54,8 +55,9 @@ def build_graph():
         route_after_scenario,
         {
             "continue": "select_scenario",
-            "finish": END,
+            "finish": "aggregate_results",
         },
     )
+    graph.add_edge("aggregate_results", END)
 
     return graph.compile()

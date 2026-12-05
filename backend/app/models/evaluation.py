@@ -56,7 +56,7 @@ class ScenarioEvaluation(BaseModel):
 
 
 class FinalReport(BaseModel):
-    overal_score: float
+    overall_score: float
     pass_rate: float
     scenario_count: int
     passed_count: int

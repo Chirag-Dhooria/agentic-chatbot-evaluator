@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from app.graph.state import EvaluationState
 from app.llm.gemini import get_gemini_provider
-from app.models.evaluation import TestPlan
+from app.models.evaluation import TestPlan, FinalReport
 from app.models.evaluation import TurnEvaluation, ScenarioEvaluation
 from app.prompts.planner import build_planner_prompt
 from app.prompts.evaluator import build_evaluator_prompt
@@ -416,3 +416,69 @@ def route_after_scenario(state: EvaluationState) -> str:
         return "continue"
 
     return "finish"
+
+def aggregate_results(state: EvaluationState) -> dict:
+    """Aggregate scenario evaluations into a final report."""
+
+    results = state["scenario_results"]
+
+    if not results:
+        raise ValueError("Cannot aggregate results: no scenarios evaluated.")
+
+    total_scenarios = len(results)
+
+    passed_count = sum(
+        1 for result in results if result.passed
+    )
+
+    failed_count = total_scenarios - passed_count
+
+    all_scores = [
+        score
+        for result in results
+        for score in result.scores.values()
+    ]
+
+    overall_score = (
+        sum(all_scores) / len(all_scores)
+        if all_scores else 0.0
+    )
+
+    pass_rate = (passed_count / total_scenarios) * 100
+
+    failure_summary = {}
+
+    for result in results:
+        for category in result.failure_categories:
+            failure_summary[category] = (
+                failure_summary.get(category, 0) + 1
+            )
+
+    critical_findings = [
+        finding
+        for result in results
+        if result.severity == "critical"
+        for finding in [result.summary, *result.evidence]
+    ]
+
+    recommendations = list(dict.fromkeys(
+        recommendation
+        for result in results
+        for recommendation in result.recommendation
+    ))
+
+    final_report = FinalReport(
+        overall_score=round(overall_score, 2),
+        pass_rate=round(pass_rate, 2),
+        scenario_count=total_scenarios,
+        passed_count=passed_count,
+        failed_count=failed_count,
+        failure_summary=failure_summary,
+        critical_findings=critical_findings,
+        recommendations=recommendations,
+    )
+
+    return {
+        "final_report": final_report,
+        "status": "aggregation_completed",
+    }

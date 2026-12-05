@@ -58,3 +58,6 @@ for index, evaluation in enumerate(result["scenario_results"], start=1):
     print("Severity:", evaluation.severity)
     print("Summary:", evaluation.summary)
     print("Scores:", evaluation.scores)
+
+print("\n--- FINAL REPORT ---")
+print(result["final_report"].model_dump_json(indent=2))
