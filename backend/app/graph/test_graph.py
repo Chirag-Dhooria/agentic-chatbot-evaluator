@@ -48,3 +48,13 @@ print(f"Goal progress: {result['turn_evaluation'].turn_progress}")
 print(f"Behavior: {result['turn_evaluation'].chatbot_behaviour}")
 print(f"Issues: {result['turn_evaluation'].detected_issues}")
 print(f"Should continue: {result['turn_evaluation'].should_continue}")
+print("Scenario index:", result["current_scenario_index"])
+print("Scenarios planned:", len(result["test_plan"].scenarios))
+print("Scenarios evaluated:", len(result["scenario_results"]))
+
+for index, evaluation in enumerate(result["scenario_results"], start=1):
+    print(f"\nScenario {index}")
+    print("Passed:", evaluation.passed)
+    print("Severity:", evaluation.severity)
+    print("Summary:", evaluation.summary)
+    print("Scores:", evaluation.scores)

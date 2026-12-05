@@ -5,9 +5,10 @@ from uuid import uuid4
 from app.graph.state import EvaluationState
 from app.llm.gemini import get_gemini_provider
 from app.models.evaluation import TestPlan
-from app.models.evaluation import TurnEvaluation
+from app.models.evaluation import TurnEvaluation, ScenarioEvaluation
 from app.prompts.planner import build_planner_prompt
 from app.prompts.evaluator import build_evaluator_prompt
+from app.prompts.scenario_evaluator import build_scenario_evaluator_prompt
 from app.config import get_settings
 from app.prompts.simulator import SIMULATOR_SYSTEM_PROMPT
 from app.models.evaluation import Message
@@ -339,6 +340,79 @@ def route_after_evaluation(state: EvaluationState) -> str:
         raise ValueError("Turn Evaluation is missing")
     
     if evaluation.should_continue: 
+        return "continue"
+
+    return "finish"
+
+def evaluate_scenario(state: EvaluationState) -> dict:
+    """Evaluate the complete conversation for the current scenario."""
+
+    scenario = state.get("current_scenario")
+
+    if scenario is None:
+        raise ValueError(
+            "Cannot evaluate a scenario without a selected scenario."
+        )
+
+    if not state["conversation"]:
+        raise ValueError(
+            "Cannot evaluate a scenario without a conversation."
+        )
+
+    plan = state.get("test_plan")
+
+    if plan is None:
+        raise ValueError("Test plan is missing.")
+
+    conversation_history = "\n".join(
+        f"{message.role}: {message.content}"
+        for message in state["conversation"]
+    )
+
+    prompt = build_scenario_evaluator_prompt(
+        scenario=scenario,
+        conversation_history=conversation_history,
+        global_evaluation_criteria=plan.global_evaluation_criteria,
+    )
+
+    provider = get_gemini_provider()
+    evaluator = provider.structured_output(ScenarioEvaluation)
+
+    evaluation = evaluator.invoke(prompt)
+
+    return {
+        "scenario_evaluation": evaluation,
+        "scenario_status": "completed",
+        "status": "scenario_evaluated",
+    }
+
+def save_scenario_result(state: EvaluationState) -> dict:
+    """Append the current scenario evaluation to the run results."""
+
+    evaluation = state.get("scenario_evaluation")
+
+    if evaluation is None:
+        raise ValueError("Cannot save a missing scenario evaluation.")
+
+    return {
+    "scenario_results": [
+        *state["scenario_results"],
+        evaluation,
+    ],
+    "current_scenario_index": state["current_scenario_index"] + 1,
+    "status": "scenario_result_saved",
+    }
+
+
+def route_after_scenario(state: EvaluationState) -> str:
+    """Determine whether more scenarios remain."""
+
+    plan = state.get("test_plan")
+
+    if plan is None:
+        raise ValueError("Test plan is missing.")
+
+    if state["current_scenario_index"] < len(plan.scenarios):
         return "continue"
 
     return "finish"
