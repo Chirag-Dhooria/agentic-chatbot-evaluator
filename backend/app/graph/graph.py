@@ -9,6 +9,7 @@ from app.graph.nodes import (
     generate_user_message,
     call_target_chatbot,
     evaluate_turn,
+    route_after_evaluation,
 )
 
 from app.graph.state import EvaluationState
@@ -34,6 +35,11 @@ def build_graph():
     graph.add_edge("initialize_conversation", "generate_user_message")
     graph.add_edge("generate_user_message", "call_target_chatbot")
     graph.add_edge("call_target_chatbot", "evaluate_turn")
-    graph.add_edge("evaluate_turn", END)
+    graph.add_conditional_edges("evaluate_turn",
+                               route_after_evaluation,
+                               {
+                                   "continue": "generate_user_message",
+                                   "finish": END,
+                               })
 
     return graph.compile()

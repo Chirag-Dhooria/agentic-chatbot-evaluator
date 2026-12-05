@@ -329,3 +329,16 @@ def evaluate_turn(state: EvaluationState) -> dict:
         "turn_evaluation": evaluation,
         "status": "turn_evaluated",
     }
+
+def route_after_evaluation(state: EvaluationState) -> str: 
+    """Decide whether the conversation should continue"""
+    
+    evaluation = state.get("turn_evaluation")
+
+    if evaluation is None: 
+        raise ValueError("Turn Evaluation is missing")
+    
+    if evaluation.should_continue: 
+        return "continue"
+
+    return "finish"

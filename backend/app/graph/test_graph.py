@@ -40,7 +40,7 @@ print("Available state keys:", list(result.keys()))
 #assert result["status"] == "turn_evaluated"
 assert result["turn_evaluation"] is not None
 assert isinstance(result["turn_evaluation"].should_continue, bool)
-assert result["turn_count"] == 1
+assert 1 <= result["turn_count"] <= result["max_turns"]
 
 print(f"User: {result['current_user_message']}")
 print(f"Chatbot: {result['current_bot_response']}")
