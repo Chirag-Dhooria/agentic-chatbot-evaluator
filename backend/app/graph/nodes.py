@@ -13,6 +13,7 @@ from app.config import get_settings
 from app.prompts.simulator import SIMULATOR_SYSTEM_PROMPT
 from app.models.evaluation import Message
 from app.services.mock_target import mock_chatbot_response
+from app.services.report_generator import generate_markdown_report
 
 def initialize_run(state: EvaluationState) -> dict:
     """Initialize a new evaluation run."""
@@ -481,4 +482,28 @@ def aggregate_results(state: EvaluationState) -> dict:
     return {
         "final_report": final_report,
         "status": "aggregation_completed",
+    }
+
+def generate_final_report(state: EvaluationState) -> dict:
+    """Generate the final Markdown report."""
+
+    report = state.get("final_report")
+    plan = state.get("test_plan")
+
+    if report is None:
+        raise ValueError("Cannot generate report: final report is missing.")
+
+    if plan is None:
+        raise ValueError("Cannot generate report: test plan is missing.")
+
+    markdown_report = generate_markdown_report(
+        report=report,
+        scenarios=plan.scenarios,
+        results=state["scenario_results"],
+        run_id=state["run_id"],
+    )
+
+    return {
+        "markdown_report": markdown_report,
+        "status": "report_generated",
     }

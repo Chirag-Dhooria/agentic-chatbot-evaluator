@@ -61,3 +61,5 @@ for index, evaluation in enumerate(result["scenario_results"], start=1):
 
 print("\n--- FINAL REPORT ---")
 print(result["final_report"].model_dump_json(indent=2))
+print("\n--- MARKDOWN REPORT ---")
+print(result.get("markdown_report"))

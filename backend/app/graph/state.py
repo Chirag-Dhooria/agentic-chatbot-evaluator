@@ -36,5 +36,5 @@ class EvaluationState(TypedDict):
     scenario_evaluation: ScenarioEvaluation | None
 
     scenario_results: list[ScenarioEvaluation]
-
+    markdown_report: str | None
     final_report: FinalReport | None
