@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     gemini_api_key: str
+    database_url: str
 
     target_chatbot_url: str | None = None
 
